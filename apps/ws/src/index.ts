@@ -1,9 +1,16 @@
 import { WebSocketServer, WebSocket } from "ws";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { JWT_Secret } from "@repo/backendcommon/config";
-
+import { prismaClient } from "@repo/db/client";
 const PORT = Number(process.env.WS_PORT) || 8080;
 const JWT_SECRET = JWT_Secret
+
+interface user {
+  ws:WebSocket,
+  rooms:string[],
+  userId:string
+}
+const users:user[] =[]; 
 
 const wss = new WebSocketServer({ port: PORT });
 
@@ -23,13 +30,28 @@ wss.on("connection", function connection(ws: WebSocket, req) {
   }
 
   let email: string;
+  let id:string;
   try {
     const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload | string;
     if (typeof decoded === "string" || !decoded.email) {
       ws.close(1008, "Wrong JWT");
       return;
     }
-    email = decoded.email as string;
+    if(typeof decoded === "string" || !decoded.userId){
+       ws.close(1008,"Wrong JWT");
+       return;
+    }
+    email = decoded.email as string; 
+    id = decoded.userId as string;
+
+    users.push({
+      ws,
+     rooms:[],
+    userId:id
+    })
+
+
+
   } catch {
     ws.close(1008, "Invalid or expired token");
     return;
@@ -37,7 +59,84 @@ wss.on("connection", function connection(ws: WebSocket, req) {
 
   console.log("Authenticated WS user:", email);
 
-  ws.on("message", () => {
-    ws.send(`Hello ${email}, you are connected to the WebSocket server!`);
+  // CHANGED: Added "close" listener to remove disconnected clients from `users` so dead sockets don't stay in memory or receive broadcasts.
+  // PREVIOUS: No `ws.on("close", ...)` handler existed.
+  ws.on("close", () => {
+    const index = users.findIndex((x) => x.ws === ws);
+    if (index !== -1) {
+      users.splice(index, 1);
+    }
+  });
+
+  ws.on("message", async (data) => {
+   // CHANGED: Convert incoming `Buffer` (or string) to UTF-8 text instead of rejecting non-strings, since `ws` typically sends message frames as Buffers.
+   // PREVIOUS: if(typeof data !=="string"){ ws.send("please send data in valid format"); return }
+   const rawMessage = typeof data === "string" ? data : data.toString("utf8");
+
+   // CHANGED: Wrapped `JSON.parse` in a try/catch so malformed JSON sends an error instead of crashing the server.
+   // PREVIOUS: const parsedData = JSON.parse(data as string);
+   let parsedData: any;
+   try {
+     parsedData = JSON.parse(rawMessage);
+   } catch {
+     ws.send("please send data in valid format");
+     return;
+   }
+
+   if(parsedData.type ==="JOIN_ROOM"){
+       const user = users.find(x=>x.ws===ws);
+
+       user?.rooms.push(parsedData.roomId);
+     }
+
+   if(parsedData.type ==="LEAVE_ROOM"){
+    const user = users.find(x=>x.ws===ws);
+    if(!user){
+      return ;
+    }
+    user.rooms = user.rooms.filter(room => room !== parsedData.roomId);
+   }
+   if(parsedData.type==="CHAT"){
+    const user = users.find(x=>x.ws==ws);
+    if(!user){
+      return
+    }
+    const sendindRoomId = parsedData.sendingRID; 
+   
+    for(const user of users){
+      if(user.rooms.includes(sendindRoomId)&&user.ws!==ws){
+           user.ws.send(JSON.stringify({
+            type:"chat",
+            message:parsedData.message,
+            sendindRoomId
+
+
+           }));
+      }
+    }
+    interface ChatData {
+      message: string;
+      userId: string;
+      roomId: string;
+    }
+
+     
+      try {
+        await prismaClient.chat.create({
+          data: {
+            message: JSON.stringify(parsedData.message),
+            userId: id,
+            roomId: sendindRoomId,
+          } as ChatData,
+        });
+      } catch (err: unknown) {
+        ws.send("Internal error");
+      }
+  
+
+  
+
+   }
+
   });
 });
