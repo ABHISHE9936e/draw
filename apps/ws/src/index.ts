@@ -1,8 +1,9 @@
 import { WebSocketServer, WebSocket } from "ws";
 import jwt, { JwtPayload } from "jsonwebtoken";
+import { JWT_Secret } from "@repo/backendcommon/config";
 
 const PORT = Number(process.env.WS_PORT) || 8080;
-const JWT_SECRET = process.env.JWT_SECRET || "MYSCRETJWTKEY";
+const JWT_SECRET = JWT_Secret
 
 const wss = new WebSocketServer({ port: PORT });
 

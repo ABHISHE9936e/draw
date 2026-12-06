@@ -1,10 +1,11 @@
 import jwt from "jsonwebtoken";
 import { Request, Response, NextFunction } from "express";
+import { JWT_Secret } from "@repo/backendcommon/config";
 
-const JWT_SECRET = "MYSCRETJWTKEY";
 
 export interface AuthenticatedRequest extends Request {
   email?: string;
+  userId?:string
 }
 
 export function authenticateToken(req: AuthenticatedRequest, res: Response, next: NextFunction) {
@@ -18,10 +19,11 @@ export function authenticateToken(req: AuthenticatedRequest, res: Response, next
   }
   const token = authHeader.slice("Bearer ".length).trim();
   try{
-     const decoded = jwt.verify(token, JWT_SECRET);
+     const decoded = jwt.verify(token, JWT_Secret);
      if(typeof decoded === "string" || !decoded.email){
         return res.status(403).json({ message: "Invalid token" });
      }
+   req.userId = decoded.userId as string;
    req.email = decoded.email as string;
     return next();
   }

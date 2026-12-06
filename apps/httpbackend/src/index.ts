@@ -7,8 +7,11 @@ import routerSignIn from "./Routes/signin.js";
 import routerSignUp from "./Routes/signup.js";
 import routerRoom from "./Routes/createRoom.js";
 
+import getChatrouter from "./Routes/getchats.js";
+
 app.use(express.json());
 app.use("/user",routerSignUp);
 app.use("/user",routerSignIn);
 app.use("/room",routerRoom);
+app.use("/chat",getChatrouter);
 app.listen(3001)
