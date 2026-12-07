@@ -8,6 +8,14 @@ import routerSignUp from "./Routes/signup.js";
 import routerRoom from "./Routes/createRoom.js";
 
 import getChatrouter from "./Routes/getchats.js";
+import cors from "cors";
+
+app.use(
+  cors({
+    origin: "http://localhost:3000", // or your Next.js dev URL
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 app.use("/user",routerSignUp);

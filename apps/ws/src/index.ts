@@ -85,8 +85,24 @@ wss.on("connection", function connection(ws: WebSocket, req) {
 
    if(parsedData.type ==="JOIN_ROOM"){
        const user = users.find(x=>x.ws===ws);
+       let roomId = parsedData.sendingRoomId;
+       const slug = parsedData.slug;
+       if(!roomId&&slug){
+        const room = await prismaClient.room.findUnique({
+          where:{
+            slug:slug
+          },
+          select:{
+            id:true
+          }
+        })
+        roomId = room?.id;
+       }
+    if(!roomId){
+      return;
+    }  
 
-       user?.rooms.push(parsedData.roomId);
+       user?.rooms.push(roomId);
      }
 
    if(parsedData.type ==="LEAVE_ROOM"){
@@ -94,21 +110,54 @@ wss.on("connection", function connection(ws: WebSocket, req) {
     if(!user){
       return ;
     }
-    user.rooms = user.rooms.filter(room => room !== parsedData.roomId);
+       let roomId = parsedData.sendingRoomId;
+       const slug = parsedData.slug;
+       if(!roomId&&slug){
+        const room = await prismaClient.room.findUnique({
+          where:{
+            slug:slug
+          },
+          select:{
+            id:true
+          }
+        })
+        roomId = room?.id;
+       }
+    if(!roomId){
+      return;
+    } 
+
+
+    user.rooms = user.rooms.filter(room => room !==roomId);
    }
    if(parsedData.type==="CHAT"){
     const user = users.find(x=>x.ws==ws);
     if(!user){
       return
     }
-    const sendindRoomId = parsedData.sendingRID; 
-   
+    let sendingRoomId = parsedData.sendingRID; 
+    const slug = parsedData.slug;
+    if(!sendingRoomId&&slug){
+        const room  = await prismaClient.room.findUnique({
+       where: {
+         slug: slug,
+          },
+       select: {
+           id: true,
+     },
+});
+sendingRoomId = room?.id;
+    }
+if(!sendingRoomId){
+  return;
+}
+    
     for(const user of users){
-      if(user.rooms.includes(sendindRoomId)&&user.ws!==ws){
+      if(user.rooms.includes(sendingRoomId)&&user.ws!==ws){
            user.ws.send(JSON.stringify({
             type:"chat",
             message:parsedData.message,
-            sendindRoomId
+            sendingRoomId
 
 
            }));
@@ -126,7 +175,7 @@ wss.on("connection", function connection(ws: WebSocket, req) {
           data: {
             message: JSON.stringify(parsedData.message),
             userId: id,
-            roomId: sendindRoomId,
+            roomId: sendingRoomId,
           } as ChatData,
         });
       } catch (err: unknown) {

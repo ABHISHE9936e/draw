@@ -3,20 +3,18 @@ import { Router } from "express";
 
 const getChatrouter:Router = Router();
 
-getChatrouter.get("/chats",async(req,res)=>{
-  const count = Number(req.query.count); 
-  if (!count || count <= 0) {
-    return res.status(400).json({ 
-      error: "Please provide a valid count of how many chats you want" 
-    });
-  }
+getChatrouter.get("/chats:roomId",async(req,res)=>{
+  const roomId = req.params.roomId
   try{
   const chats = await prismaClient.chat.findMany({
-    take:count,
+   where:{
+     roomId :roomId
+   },
     orderBy:{
-        id:"desc"
+        id:"asc"
 
-    }
+    },
+    take:50
   })
   res.status(200).json({
     messages:chats
