@@ -9,10 +9,14 @@ import routerRoom from "./Routes/createRoom.js";
 
 import getChatrouter from "./Routes/getchats.js";
 import cors from "cors";
-
+const allowedOrigins = ["http://localhost:3000",
+	"http://172.198.79.104:3000",
+        "http://thedrawappfe.duckdns.org:3000",
+	"http://thedrawappfe.duckdns.org"
+]
 app.use(
   cors({
-    origin: "http://localhost:3000", // or your Next.js dev URL
+    origin: allowedOrigins, // or your Next.js dev URL
     credentials: true,
   })
 );
