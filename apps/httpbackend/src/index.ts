@@ -11,8 +11,8 @@ import getChatrouter from "./Routes/getchats.js";
 import cors from "cors";
 const allowedOrigins = ["http://localhost:3000",
 	"http://172.198.79.104:3000",
-        "http://thedrawappfe.duckdns.org:3000",
-	"http://thedrawappfe.duckdns.org"
+  "http://thedrawappdevfe.duckdns.org:3000",
+	"http://thedrawappdevfe.duckdns.org"
 ]
 app.use(
   cors({

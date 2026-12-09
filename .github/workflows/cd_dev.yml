@@ -13,5 +13,5 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_rsa azureuser@172.128.33.61 "cd draw && git pull origin main && pnpm install && pnpm run build && pm2 restart all"
+          ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_rsa azureuser@172.128.33.61 "cd draw && git stash push -u -m 'vm-local-changes' && git pull origin main && git stash pop && pnpm install && pnpm run build && pm2 restart all"
           rm -f ~/.ssh/id_rsa
